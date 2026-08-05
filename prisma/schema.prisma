@@ -1,0 +1,196 @@
+datasource db {
+  provider = "sqlite"
+}
+
+generator client {
+  provider   = "prisma-client-js"
+  engineType = "library"
+}
+
+model User {
+  id                String              @id @default(uuid())
+  email             String              @unique
+  name              String
+  password          String
+  role              String              @default("USER")
+  profile           Profile?
+  appointments      Appointment[]
+  emergencyContacts EmergencyContact[]
+  healthPassport    HealthPassport[]
+  communityPosts    CommunityPost[]
+  healthGoals       HealthGoal[]
+  medicineReminders MedicineReminder[]
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+}
+
+model Profile {
+  id               String   @id @default(uuid())
+  userId           String   @unique
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  age              Int
+  gender           String   @default("female")
+  height           Float
+  weight           Float
+  medicalHistory   String
+  allergies        String
+  healthGoals      String
+  cycleLength      Int?
+  lastPeriodDate   String?
+  conditions       String?  // JSON: PCOS, pregnancy, menopause etc
+  bloodGroup       String?
+  pregnancyStatus  String?  @default("not_pregnant")
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String?
+  action    String
+  details   String
+  ipAddress String?
+  createdAt DateTime @default(now())
+}
+
+model Doctor {
+  id               String        @id @default(uuid())
+  name             String
+  specialty        String
+  hospital         String
+  location         String
+  experience       Int
+  languages        String        // JSON array
+  rating           Float         @default(0)
+  reviewCount      Int           @default(0)
+  aiTrustScore     Int           @default(0)
+  verified         Boolean       @default(false)
+  govRegistration  String?
+  photo            String?
+  bio              String?
+  availableOnline  Boolean       @default(true)
+  consultationFee  Int?
+  appointments     Appointment[]
+  reviews          DoctorReview[]
+  createdAt        DateTime      @default(now())
+}
+
+model DoctorReview {
+  id        String   @id @default(uuid())
+  doctorId  String
+  doctor    Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  userId    String
+  rating    Int
+  comment   String
+  createdAt DateTime @default(now())
+}
+
+model Appointment {
+  id              String   @id @default(uuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  doctorId        String
+  doctor          Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  date            String
+  time            String
+  type            String   // video, chat, in-person
+  status          String   @default("scheduled") // scheduled, completed, cancelled
+  notes           String?
+  createdAt       DateTime @default(now())
+}
+
+model HealthPassport {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reportType String   // lab_report, prescription, vaccination, other
+  fileName   String
+  fileUrl    String?
+  date       String
+  notes      String?
+  createdAt  DateTime @default(now())
+}
+
+model EmergencyContact {
+  id       String @id @default(uuid())
+  userId   String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name     String
+  phone    String
+  relation String
+  isPrimary Boolean @default(false)
+}
+
+model HealthGoal {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title      String
+  targetDate String?
+  completed  Boolean  @default(false)
+  category   String   // fitness, nutrition, mental, cycle, medical
+  createdAt  DateTime @default(now())
+}
+
+model MedicineReminder {
+  id           String   @id @default(uuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  medicineName String
+  dosage       String?
+  time         String   // HH:MM format
+  frequency    String   // daily, weekly, monthly
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+}
+
+model HealthResource {
+  id          String   @id @default(uuid())
+  title       String
+  category    String   // periods, pregnancy, pcos, nutrition, mental_health, menopause, breast_health, vaccination, family_planning
+  content     String
+  type        String   // article, video, guide, infographic
+  readTime    Int?
+  imageUrl    String?
+  tags        String?  // JSON array
+  featured    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+}
+
+model GovernmentScheme {
+  id          String   @id @default(uuid())
+  name        String
+  description String
+  eligibility String
+  benefits    String
+  category    String   // maternal, student, senior, rural, urban
+  link        String?
+  state       String?  // specific state or "all"
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+}
+
+model NGO {
+  id          String   @id @default(uuid())
+  name        String
+  description String
+  services    String   // JSON array
+  location    String
+  phone       String?
+  email       String?
+  website     String?
+  verified    Boolean  @default(false)
+  category    String   // shelter, legal, counselling, medical, education
+  createdAt   DateTime @default(now())
+}
+
+model CommunityPost {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  nickname  String
+  content   String
+  topic     String   // pcos, periods, pregnancy, mental_health, nutrition, general
+  anonymous Boolean  @default(false)
+  likes     Int      @default(0)
+  reported  Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
